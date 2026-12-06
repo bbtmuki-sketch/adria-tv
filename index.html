@@ -70,6 +70,13 @@ video{width:100%;height:100%;display:block;background:#000}
 .empty{padding:40px max(4vw,12px);color:var(--mute)}
 .foot{padding:0 max(4vw,12px) 40px;font-size:13px;color:var(--mute)}
 .foot a{color:var(--ink)}
+.apps{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.apps a,.svc a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;background:var(--ink);color:#121212;font-weight:700;text-decoration:none}
+.apps a+a,.svc a+a{background:transparent;color:var(--ink);border:1px solid #444}
+.svcrow{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px;margin:4px 0 14px}
+.svc{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.svc b{display:block;font-size:18px;font-stretch:85%}.svc p{margin:2px 0 10px;font-size:13px;color:var(--mute)}.svc div{display:flex;gap:8px;flex-wrap:wrap}
+.badge.app{border-color:#555;color:var(--ink)}
 @media(max-width:600px){.num{font-size:28px}.ctl button{width:40px}.bar{gap:8px}}
 </style>
 </head>
@@ -126,6 +133,22 @@ let favs = new Set(store.get('favs', []));
 let vpn = store.get('vpn', false);
 let shown = [], cur = null, srcIdx = 0, hls = null, watchdog = null;
 const httpsPage = location.protocol === 'https:';
+const SVC = {
+  nova: {name: 'Nova Plus', what: 'Nova TV, Doma TV, Mini TV', note: 'Gratis mit Registrierung. Außerhalb Kroatiens evtl. VPN nötig.', app: 'https://apps.apple.com/app/id6476923847', web: 'https://novaplus.hr'},
+  voyo: {name: 'VOYO', what: 'RTL, RTL 2, RTL Kockica, Living, Passion, Crime, Adria', note: 'Abo. Laut Anbieter in der ganzen EU nutzbar – kein VPN nötig.', app: 'https://apps.apple.com/app/id6443844114', web: 'https://voyo.hr'},
+  hrti: {name: 'HRTi', what: 'HRT 1, HRT 2, HRT 3, HRT 4', note: 'Gratis mit Registrierung. Im Ausland eingeschränkt – VPN Kroatien hilft.', app: 'https://apps.apple.com/app/id1412033720', web: 'https://hrti.hrt.hr'}
+};
+const OFFICIAL = [['HRT 1','hrti'],['HRT 2','hrti'],['HRT 3','hrti'],['HRT 4','hrti'],['Nova TV','nova'],['Doma TV','nova'],['Mini TV','nova'],['RTL','voyo'],['RTL 2','voyo'],['RTL Kockica','voyo'],['RTL Living','voyo'],['RTL Passion','voyo'],['RTL Crime','voyo'],['RTL Adria','voyo']];
+const norm = s => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+function addOfficial(list){
+  for (const [name, svc] of OFFICIAL){
+    const have = list.find(g => norm(g.name) === norm(name));
+    if (have) have.alt = svc;
+    else list.push({key: 'hr:' + norm(name), country: 'hr', name, logo: '', group: 'Offizielle App: ' + SVC[svc].name, sources: [], svc});
+  }
+  return list.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'de', {numeric: true}));
+}
+const svcLinks = s => '<a href="' + s.app + '" target="_blank" rel="noopener">App</a><a href="' + s.web + '" target="_blank" rel="noopener">Website</a>';
 
 function parse(text, country){
   const lines = text.split(/\r?\n/), groups = new Map();
@@ -161,7 +184,7 @@ function parse(text, country){
   return [...groups.values()].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'de', {numeric: true}));
 }
 // Grosse Sender zuerst
-const TOP = ['hrt1','hrt2','hrt3','hrt4','novatv','rtl','rai1','rai2','rai3','rainews24','canale5','italia1','rete4','la7','tv8','nove','rai4','rai5','raisport'];
+const TOP = ['hrt1','hrt2','hrt3','hrt4','novatv','rtl','rtl2','domatv','rtlkockica','rai1','rai2','rai3','rainews24','canale5','italia1','rete4','la7','tv8','nove','rai4','rai5','raisport'];
 function rank(g){ const k = g.key.split(':')[1].replace(/\..*$/, '').replace(/[^a-z0-9]/g, ''); const i = TOP.indexOf(k); return i < 0 ? 99 : i }
 
 function order(srcs){
@@ -189,7 +212,8 @@ function list(){
     ul.innerHTML = '<li class="empty">' + (tab === 'fav' && !q ? 'Noch keine Favoriten – Stern beim laufenden Sender antippen.' : (data.hr.length + data.it.length ? 'Kein Sender gefunden.' : 'Senderlisten werden geladen …')) + '</li>';
     return;
   }
-  ul.innerHTML = shown.map((g, i) => {
+  const strip = tab === 'hr' && !q ? '<li class="svcrow">' + Object.values(SVC).map(s => '<div class="svc"><b>' + s.name + '</b><p>' + s.what + '<br>' + s.note + '</p><div>' + svcLinks(s) + '</div></div>').join('') + '</li>' : '';
+  ul.innerHTML = strip + shown.map((g, i) => {
     const allGeo = g.sources.every(s => s.geo);
     const ini = esc(g.name.replace(/[^A-Za-z0-9 ]/g, '').split(' ').map(w => w[0]).join('').slice(0, 3).toUpperCase());
     return '<li><button class="ch' + (cur && cur.key === g.key ? ' cur' : '') + '" data-i="' + i + '">' +
@@ -197,12 +221,18 @@ function list(){
       '<span class="logo">' + ini + (g.logo ? '<img loading="lazy" alt="" src="' + esc(g.logo) + '" onerror="this.remove()">' : '') + '</span>' +
       '<span class="nm">' + (favs.has(g.key) ? '<span class="star">★ </span>' : '') + esc(g.name) +
         '<span class="sub">' + (tab === 'fav' ? (g.country === 'hr' ? 'Hrvatska' : 'Italia') + ' · ' : '') + esc(g.group || 'TV') + '</span></span>' +
-      (allGeo ? '<span class="badge geo">nur VPN</span>' : g.sources.length > 1 ? '<span class="badge">' + g.sources.length + ' Quellen</span>' : '<span></span>') +
+      (g.svc ? '<span class="badge app">App</span>' : allGeo ? '<span class="badge geo">nur VPN</span>' : g.sources.length > 1 ? '<span class="badge">' + g.sources.length + ' Quellen</span>' : '<span></span>') +
       '</button></li>';
   }).join('');
 }
 
-function show(html){ msg.innerHTML = '<div>' + html + '</div>'; msg.hidden = false }
+function show(html){ msg.innerHTML = '<div>' + html + '</div>'; msg.hidden = false; msg.style.pointerEvents = 'none'; msg.onclick = null }
+function showSvc(id, title){
+  const s = SVC[id];
+  $('info').textContent = 'Offiziell über ' + s.name;
+  show('<b>' + esc(title) + '</b>Läuft offiziell über ' + s.name + '.<br>' + s.note + '<div class="apps">' + svcLinks(s) + '</div>');
+  msg.style.pointerEvents = 'auto'; $('alt').disabled = true;
+}
 
 function stop(){ clearTimeout(watchdog); if (hls){ hls.destroy(); hls = null } v.removeAttribute('src'); v.load() }
 
@@ -214,12 +244,15 @@ function tune(g){
   $('num').textContent = i >= 0 ? i + 1 : '•';
   $('title').textContent = g.name;
   $('fav').disabled = false; $('fav').classList.toggle('on', favs.has(g.key));
-  list(); play();
+  list();
+  if (g.svc){ stop(); showSvc(g.svc, g.name); return }
+  play();
 }
 
 function play(){
   stop();
   const s = cur.order[srcIdx];
+  if (!s && cur.alt){ showSvc(cur.alt, cur.name); return }
   if (!s){
     const geo = cur.sources.some(x => x.geo);
     $('info').textContent = 'Keine Quelle erreichbar';
@@ -278,9 +311,9 @@ document.addEventListener('keydown', e => {
 document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-pressed', t.dataset.c === tab));
 
 Promise.all([load('hr'), load('it')]).then(([h, i]) => {
-  data.hr = h; data.it = i; list();
+  data.hr = addOfficial(h); data.it = i; list();
   const last = store.get('last', '');
-  const g = [...h, ...i].find(x => x.key === last);
+  const g = [...data.hr, ...i].find(x => x.key === last && !x.svc);
   if (g){ $('title').textContent = g.name; $('info').textContent = 'Zuletzt gesehen – antippen zum Starten'; show('<b>' + esc(g.name) + '</b>Tippen zum Abspielen'); msg.style.pointerEvents = 'auto'; msg.onclick = () => { msg.style.pointerEvents = 'none'; msg.onclick = null; tune(g) } }
   if (!h.length && !i.length) $('list').innerHTML = '<li class="empty">Senderlisten konnten nicht geladen werden. Internetverbindung prüfen.</li>';
 });
