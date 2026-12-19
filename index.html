@@ -109,9 +109,10 @@ video{width:100%;height:100%;display:block;background:#000}
     <label class="vpn"><input type="checkbox" id="vpn"> VPN aktiv (geo-gesperrte Quellen bevorzugen)</label>
   </div>
   <ul class="list" id="list"><li class="empty">Senderlisten werden geladen …</li></ul>
-  <p class="foot">Senderlisten: <a href="https://github.com/iptv-org/iptv">iptv-org</a> (öffentlich frei zugängliche Streams). Einzelne Streams fallen immer wieder aus – die App springt dann automatisch zur nächsten Quelle.</p>
+  <p class="foot">Senderlisten: <a href="https://github.com/iptv-org/iptv">iptv-org</a> (öffentlich frei zugängliche Streams). Einzelne Streams fallen immer wieder aus – die App springt dann automatisch zur nächsten Quelle. Version 3</p>
 </div>
 
+<script>window.onerror=function(m,s,l){var e=document.getElementById("list");if(e)e.innerHTML='<li class="empty">Fehler: '+String(m).replace(/</g,"&lt;")+" (Zeile "+l+")</li>"};</script>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
 <script>
 {
@@ -192,15 +193,19 @@ function order(srcs){
   return [...srcs].sort((a, b) => score(a) - score(b));
 }
 
-async function load(c){
-  for (const u of SRC[c]){
-    try{
-      const r = await fetch(u, {cache: 'no-cache'});
-      if (r.ok){ const t = await r.text(); store.set('cache.' + c, t); return parse(t, c) }
-    }catch(e){}
-  }
-  const cached = store.get('cache.' + c, '');
-  return cached ? parse(cached, c) : [];
+function get(u){
+  return new Promise((ok, no) => {
+    const x = new XMLHttpRequest();
+    x.open('GET', u, true); x.timeout = 15000;
+    x.onload = () => (x.status >= 200 && x.status < 300 && x.responseText.indexOf('#EXTINF') >= 0) ? ok(x.responseText) : no();
+    x.onerror = x.ontimeout = () => no();
+    x.send();
+  });
+}
+function load(c){
+  const urls = ['lists/' + c + '.m3u?h=' + Math.floor(Date.now() / 3600000)].concat(SRC[c]);
+  const next = i => i >= urls.length ? Promise.reject() : get(urls[i]).catch(() => next(i + 1));
+  return next(0).then(t => { store.set('cache.' + c, t); return parse(t, c) }, () => { const cached = store.get('cache.' + c, ''); return cached ? parse(cached, c) : [] });
 }
 
 function list(){
