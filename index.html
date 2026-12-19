@@ -203,7 +203,7 @@ function get(u){
   });
 }
 function load(c){
-  const urls = ['lists/' + c + '.m3u?h=' + Math.floor(Date.now() / 3600000)].concat(SRC[c]);
+  const urls = SRC[c].concat(['lists/' + c + '.m3u?h=' + Math.floor(Date.now() / 3600000)]);
   const next = i => i >= urls.length ? Promise.reject() : get(urls[i]).catch(() => next(i + 1));
   return next(0).then(t => { store.set('cache.' + c, t); return parse(t, c) }, () => { const cached = store.get('cache.' + c, ''); return cached ? parse(cached, c) : [] });
 }
