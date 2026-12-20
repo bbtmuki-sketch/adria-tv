@@ -40,7 +40,7 @@ video{width:100%;height:100%;display:block;background:#000}
 .num{font-size:34px;font-weight:800;font-stretch:70%;line-height:1;color:var(--red);font-variant-numeric:tabular-nums;min-width:2ch}
 .now{flex:1}
 .now strong{display:block;font-size:18px;font-weight:700;font-stretch:85%;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.now span{font-size:13px;color:var(--mute)}
+.now span{display:block;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ctl{display:flex;gap:6px}
 .ctl button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:#252525;display:grid;place-items:center}
 .ctl button:disabled{opacity:.35}
@@ -78,6 +78,7 @@ video{width:100%;height:100%;display:block;background:#000}
 .svc b{display:block;font-size:18px;font-stretch:85%}.svc p{margin:2px 0 10px;font-size:13px;color:var(--mute)}.svc div{display:flex;gap:8px;flex-wrap:wrap}
 .badge.app{border-color:#555;color:var(--ink)}
 @media(max-width:600px){.num{font-size:28px}.ctl button{width:40px}.bar{gap:8px}}
+@media(max-width:400px){.num{display:none}.ctl{gap:4px}.ctl button{width:38px;height:40px}.tab{padding:0 12px}.tools{gap:8px}}
 </style>
 </head>
 <body>
@@ -109,7 +110,7 @@ video{width:100%;height:100%;display:block;background:#000}
     <label class="vpn"><input type="checkbox" id="vpn"> VPN aktiv (geo-gesperrte Quellen bevorzugen)</label>
   </div>
   <ul class="list" id="list"><li class="empty">Senderlisten werden geladen …</li></ul>
-  <p class="foot">Senderlisten: <a href="https://github.com/iptv-org/iptv">iptv-org</a> (öffentlich frei zugängliche Streams). Einzelne Streams fallen immer wieder aus – die App springt dann automatisch zur nächsten Quelle. Version 3</p>
+  <p class="foot">Senderlisten: <a href="https://github.com/iptv-org/iptv">iptv-org</a> (öffentlich frei zugängliche Streams). Einzelne Streams fallen immer wieder aus – die App springt dann automatisch zur nächsten Quelle. Version 4</p>
 </div>
 
 <script>window.onerror=function(m,s,l){var e=document.getElementById("list");if(e)e.innerHTML='<li class="empty">Fehler: '+String(m).replace(/</g,"&lt;")+" (Zeile "+l+")</li>"};</script>
@@ -319,7 +320,7 @@ Promise.all([load('hr'), load('it')]).then(([h, i]) => {
   data.hr = addOfficial(h); data.it = i; list();
   const last = store.get('last', '');
   const g = [...data.hr, ...i].find(x => x.key === last && !x.svc);
-  if (g){ $('title').textContent = g.name; $('info').textContent = 'Zuletzt gesehen – antippen zum Starten'; show('<b>' + esc(g.name) + '</b>Tippen zum Abspielen'); msg.style.pointerEvents = 'auto'; msg.onclick = () => { msg.style.pointerEvents = 'none'; msg.onclick = null; tune(g) } }
+  if (g){ $('title').textContent = g.name; $('info').textContent = 'Zuletzt gesehen'; show('<b>' + esc(g.name) + '</b>Tippen zum Abspielen'); msg.style.pointerEvents = 'auto'; msg.onclick = () => { msg.style.pointerEvents = 'none'; msg.onclick = null; tune(g) } }
   if (!h.length && !i.length) $('list').innerHTML = '<li class="empty">Senderlisten konnten nicht geladen werden. Internetverbindung prüfen.</li>';
 });
 }
