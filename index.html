@@ -70,6 +70,13 @@ video{width:100%;height:100%;display:block;background:#000}
 .empty{padding:40px max(4vw,12px);color:var(--mute)}
 .foot{padding:0 max(4vw,12px) 40px;font-size:13px;color:var(--mute)}
 .foot a{color:var(--ink)}
+.inst{margin:14px max(4vw,12px) 0;padding:14px;border-radius:12px;background:#241513;border:1px solid #5a2a25}
+.inst .row{display:flex;gap:8px;flex-wrap:wrap}
+.inst button{min-height:48px;padding:0 18px;border-radius:999px;border:0;background:var(--red);color:#fff;font-weight:800;font-size:16px}
+.inst button.sec{background:transparent;border:1px solid #777;color:var(--ink)}
+.inst ol{margin:12px 0 4px;padding-left:22px;line-height:1.7}.inst p{margin:10px 0 6px;color:var(--mute);font-size:14px}
+.inst input{width:100%;height:44px;margin:6px 0;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);font-size:15px}
+.inst[hidden],.inst [hidden]{display:none}
 .apps{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
 .apps a,.svc a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;background:var(--ink);color:#121212;font-weight:700;text-decoration:none}
 .apps a+a,.svc a+a{background:transparent;color:var(--ink);border:1px solid #444}
@@ -100,6 +107,15 @@ video{width:100%;height:100%;display:block;background:#000}
 </div>
 
 <div class="wrap">
+  <div class="inst" id="inst" hidden>
+    <div class="row"><button id="instBtn">Auf den Homescreen legen</button><button id="shareBtn" class="sec">Weiterschicken</button></div>
+    <div id="instHelp" hidden>
+      <ol><li>Unten auf <b>Teilen</b> tippen (Quadrat mit Pfeil nach oben)</li><li><b>„Zum Home-Bildschirm“</b> wählen<br><small>(italienisch: „Aggiungi alla schermata Home“)</small></li><li><b>Hinzufügen</b> tippen – fertig</li></ol>
+      <p>Kein „Zum Home-Bildschirm“ zu sehen? Dann geht es nur in <b>Safari</b> (blauer Kompass): Link kopieren, Safari öffnen, oben einfügen.</p>
+      <input id="instUrl" readonly value="https://bbtmuki-sketch.github.io/adria-tv/">
+      <div class="row"><button id="copyBtn" class="sec">Link kopieren</button></div>
+    </div>
+  </div>
   <div class="tools">
     <div class="tabs" id="tabs">
       <button class="tab" data-c="hr" aria-pressed="true"><i style="background:var(--hr)"></i>Hrvatska</button>
@@ -110,7 +126,7 @@ video{width:100%;height:100%;display:block;background:#000}
     <label class="vpn"><input type="checkbox" id="vpn"> VPN aktiv (geo-gesperrte Quellen bevorzugen)</label>
   </div>
   <ul class="list" id="list"><li class="empty">Senderlisten werden geladen …</li></ul>
-  <p class="foot">Senderlisten: <a href="https://github.com/iptv-org/iptv">iptv-org</a> (öffentlich frei zugängliche Streams). Einzelne Streams fallen immer wieder aus – die App springt dann automatisch zur nächsten Quelle. Version 4</p>
+  <p class="foot">Senderlisten: <a href="https://github.com/iptv-org/iptv">iptv-org</a> (öffentlich frei zugängliche Streams). Einzelne Streams fallen immer wieder aus – die App springt dann automatisch zur nächsten Quelle. Version 5</p>
 </div>
 
 <script>window.onerror=function(m,s,l){var e=document.getElementById("list");if(e)e.innerHTML='<li class="empty">Fehler: '+String(m).replace(/</g,"&lt;")+" (Zeile "+l+")</li>"};</script>
@@ -323,6 +339,28 @@ Promise.all([load('hr'), load('it')]).then(([h, i]) => {
   if (g){ $('title').textContent = g.name; $('info').textContent = 'Zuletzt gesehen'; show('<b>' + esc(g.name) + '</b>Tippen zum Abspielen'); msg.style.pointerEvents = 'auto'; msg.onclick = () => { msg.style.pointerEvents = 'none'; msg.onclick = null; tune(g) } }
   if (!h.length && !i.length) $('list').innerHTML = '<li class="empty">Senderlisten konnten nicht geladen werden. Internetverbindung prüfen.</li>';
 });
+}
+{
+  const $i = id => document.getElementById(id);
+  const URL0 = 'https://bbtmuki-sketch.github.io/adria-tv/';
+  const standalone = window.navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+  let bip = null;
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); bip = e });
+  if (!standalone) $i('inst').hidden = false;
+  $i('instBtn').addEventListener('click', () => {
+    if (bip){ bip.prompt(); bip = null; return }
+    $i('instHelp').hidden = !$i('instHelp').hidden;
+  });
+  $i('shareBtn').addEventListener('click', () => {
+    if (navigator.share){ navigator.share({title: 'Adria TV', text: 'Live-TV aus Kroatien & Italien', url: URL0}).catch(() => {}); return }
+    $i('instHelp').hidden = false; $i('instUrl').select();
+  });
+  $i('copyBtn').addEventListener('click', () => {
+    const inp = $i('instUrl'); let ok = false;
+    try { inp.focus(); inp.setSelectionRange(0, 999); ok = document.execCommand('copy') } catch(e){}
+    if (!ok && navigator.clipboard) navigator.clipboard.writeText(URL0).then(() => {}, () => {});
+    $i('copyBtn').textContent = 'Kopiert ✓';
+  });
 }
 </script>
 </body>
