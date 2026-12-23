@@ -120,6 +120,7 @@ video{width:100%;height:100%;display:block;background:#000}
     <div class="tabs" id="tabs">
       <button class="tab" data-c="hr" aria-pressed="true"><i style="background:var(--hr)"></i>Hrvatska</button>
       <button class="tab" data-c="it" aria-pressed="false"><i style="background:var(--it)"></i>Italia</button>
+      <button class="tab" data-c="br" aria-pressed="false"><i style="background:#f2c200"></i>Brasil</button>
       <button class="tab" data-c="foot" aria-pressed="false"><i style="background:#f3efe8"></i>Fußball</button>
       <button class="tab" data-c="fav" aria-pressed="false"><i style="background:var(--red)"></i>Favoriten</button>
     </div>
@@ -127,7 +128,7 @@ video{width:100%;height:100%;display:block;background:#000}
     <label class="vpn"><input type="checkbox" id="vpn"> VPN aktiv (geo-gesperrte Quellen bevorzugen)</label>
   </div>
   <ul class="list" id="list"><li class="empty">Senderlisten werden geladen …</li></ul>
-  <p class="foot">Senderlisten: <a href="https://github.com/iptv-org/iptv">iptv-org</a> (öffentlich frei zugängliche Streams). Einzelne Streams fallen immer wieder aus – die App springt dann automatisch zur nächsten Quelle. Version 7</p>
+  <p class="foot">Senderlisten: <a href="https://github.com/iptv-org/iptv">iptv-org</a> (öffentlich frei zugängliche Streams). Einzelne Streams fallen immer wieder aus – die App springt dann automatisch zur nächsten Quelle. Version 8</p>
 </div>
 
 <script>window.onerror=function(m,s,l){var e=document.getElementById("list");if(e)e.innerHTML='<li class="empty">Fehler: '+String(m).replace(/</g,"&lt;")+" (Zeile "+l+")</li>"};</script>
@@ -136,7 +137,8 @@ video{width:100%;height:100%;display:block;background:#000}
 {
 const SRC = {
   hr: ['https://iptv-org.github.io/iptv/countries/hr.m3u','https://raw.githubusercontent.com/iptv-org/iptv/master/streams/hr.m3u'],
-  it: ['https://iptv-org.github.io/iptv/countries/it.m3u','https://raw.githubusercontent.com/iptv-org/iptv/master/streams/it.m3u']
+  it: ['https://iptv-org.github.io/iptv/countries/it.m3u','https://raw.githubusercontent.com/iptv-org/iptv/master/streams/it.m3u'],
+  br: ['https://iptv-org.github.io/iptv/countries/br.m3u','https://raw.githubusercontent.com/iptv-org/iptv/master/streams/br.m3u']
 };
 const $ = id => document.getElementById(id);
 const v = $('v'), msg = $('msg');
@@ -146,7 +148,7 @@ const store = {
   set(k, x){ try{ localStorage.setItem('adria.'+k, JSON.stringify(x)) }catch(e){} }
 };
 
-const data = {hr: [], it: []};
+const data = {hr: [], it: [], br: []};
 let tab = store.get('tab', 'hr');
 let favs = new Set(store.get('favs', []));
 let vpn = store.get('vpn', false);
@@ -154,10 +156,9 @@ let shown = [], cur = null, srcIdx = 0, hls = null, watchdog = null;
 const httpsPage = location.protocol === 'https:';
 const SVC = {
   nova: {name: 'Nova Plus', what: 'Nova TV, Doma TV, Mini TV', note: 'Gratis mit Registrierung. Außerhalb Kroatiens evtl. VPN nötig.', app: 'https://apps.apple.com/app/id6476923847', web: 'https://novaplus.hr'},
-  voyo: {name: 'VOYO', what: 'RTL, RTL 2, RTL Kockica, Living, Passion, Crime, Adria', note: 'Abo. Laut Anbieter in der ganzen EU nutzbar – kein VPN nötig.', app: 'https://apps.apple.com/app/id6443844114', web: 'https://voyo.hr'},
   hrti: {name: 'HRTi', what: 'HRT 1, HRT 2, HRT 3, HRT 4', note: 'Gratis mit Registrierung. Im Ausland eingeschränkt – VPN Kroatien hilft.', app: 'https://apps.apple.com/app/id1412033720', web: 'https://hrti.hrt.hr'}
 };
-const OFFICIAL = [['HRT 1','hrti'],['HRT 2','hrti'],['HRT 3','hrti'],['HRT 4','hrti'],['Nova TV','nova'],['Doma TV','nova'],['Mini TV','nova'],['RTL','voyo'],['RTL 2','voyo'],['RTL Kockica','voyo'],['RTL Living','voyo'],['RTL Passion','voyo'],['RTL Crime','voyo'],['RTL Adria','voyo']];
+const OFFICIAL = [['HRT 1','hrti'],['HRT 2','hrti'],['HRT 3','hrti'],['HRT 4','hrti'],['Nova TV','nova'],['Doma TV','nova'],['Mini TV','nova']];
 const norm = s => s.toLowerCase().replace(/[^a-z0-9]/g, '');
 function addOfficial(list){
   for (const [name, svc] of OFFICIAL){
@@ -237,7 +238,7 @@ function load(c){
 
 function list(){
   const q = $('q').value.trim().toLowerCase();
-  let all = tab === 'fav' ? [...data.hr, ...data.it].filter(g => favs.has(g.key)) : tab === 'foot' ? footList() : data[tab];
+  let all = tab === 'fav' ? [...data.hr, ...data.it, ...data.br].filter(g => favs.has(g.key)) : tab === 'foot' ? footList() : data[tab];
   shown = all.filter(g => !q || g.name.toLowerCase().includes(q) || g.group.toLowerCase().includes(q));
   const ul = $('list');
   if (!shown.length){
@@ -253,7 +254,7 @@ function list(){
       '<span class="n">' + (i + 1) + '</span>' +
       '<span class="logo">' + ini + (g.logo ? '<img loading="lazy" alt="" src="' + esc(g.logo) + '" onerror="this.remove()">' : '') + '</span>' +
       '<span class="nm">' + (favs.has(g.key) ? '<span class="star">★ </span>' : '') + esc(g.name) +
-        '<span class="sub">' + (tab === 'fav' || tab === 'foot' ? (g.country === 'hr' ? 'Hrvatska' : 'Italia') + ' · ' : '') + esc(g.group || 'TV') + '</span></span>' +
+        '<span class="sub">' + (tab === 'fav' || tab === 'foot' ? ({hr: 'Hrvatska', it: 'Italia', br: 'Brasil'}[g.country]) + ' · ' : '') + esc(g.group || 'TV') + '</span></span>' +
       (g.svc ? '<span class="badge app">App</span>' : allGeo ? '<span class="badge geo">nur VPN</span>' : g.sources.length > 1 ? '<span class="badge">' + g.sources.length + ' Quellen</span>' : '<span></span>') +
       '</button></li>';
   }).join('');
@@ -343,10 +344,10 @@ document.addEventListener('keydown', e => {
 });
 document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-pressed', t.dataset.c === tab));
 
-Promise.all([load('hr'), load('it')]).then(([h, i]) => {
-  data.hr = addOfficial(h); data.it = i; list();
+Promise.all([load('hr'), load('it'), load('br')]).then(([h, i, b]) => {
+  data.hr = addOfficial(h); data.it = i; data.br = b; list();
   const last = store.get('last', '');
-  const g = [...data.hr, ...i].find(x => x.key === last && !x.svc);
+  const g = [...data.hr, ...i, ...b].find(x => x.key === last && !x.svc);
   if (g){ $('title').textContent = g.name; $('info').textContent = 'Zuletzt gesehen'; show('<b>' + esc(g.name) + '</b>Tippen zum Abspielen'); msg.style.pointerEvents = 'auto'; msg.onclick = () => { msg.style.pointerEvents = 'none'; msg.onclick = null; tune(g) } }
   if (!h.length && !i.length) $('list').innerHTML = '<li class="empty">Senderlisten konnten nicht geladen werden. Internetverbindung prüfen.</li>';
 });
