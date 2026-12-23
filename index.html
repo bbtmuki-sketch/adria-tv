@@ -127,7 +127,7 @@ video{width:100%;height:100%;display:block;background:#000}
     <label class="vpn"><input type="checkbox" id="vpn"> VPN aktiv (geo-gesperrte Quellen bevorzugen)</label>
   </div>
   <ul class="list" id="list"><li class="empty">Senderlisten werden geladen …</li></ul>
-  <p class="foot">Senderlisten: <a href="https://github.com/iptv-org/iptv">iptv-org</a> (öffentlich frei zugängliche Streams). Einzelne Streams fallen immer wieder aus – die App springt dann automatisch zur nächsten Quelle. Version 6</p>
+  <p class="foot">Senderlisten: <a href="https://github.com/iptv-org/iptv">iptv-org</a> (öffentlich frei zugängliche Streams). Einzelne Streams fallen immer wieder aus – die App springt dann automatisch zur nächsten Quelle. Version 7</p>
 </div>
 
 <script>window.onerror=function(m,s,l){var e=document.getElementById("list");if(e)e.innerHTML='<li class="empty">Fehler: '+String(m).replace(/</g,"&lt;")+" (Zeile "+l+")</li>"};</script>
@@ -170,14 +170,13 @@ function addOfficial(list){
 const svcLinks = s => (s.app ? '<a href="' + s.app + '" target="_blank" rel="noopener">App</a>' : '') + '<a href="' + s.web + '" target="_blank" rel="noopener">' + (s.app ? 'Website' : 'Öffnen') + '</a>';
 const FSVC = {
   hrt: {name: 'HRT / HRTi', what: '🇭🇷 Champions League gratis – ein Spiel pro Runde auf HRT 2', note: 'In Kroatien ohne VPN, sonst VPN Kroatien.', app: 'https://apps.apple.com/app/id1412033720', web: 'https://hrti.hrt.hr'},
-  tv8: {name: 'TV8', what: '🇮🇹 Jeden Mittwoch ein CL-Spiel gratis (ausländische Teams)', note: 'Live auf tv8.it – außerhalb Italiens VPN Italien.', web: 'https://www.tv8.it'},
-  now: {name: 'Sky / NOW', what: '🇮🇹 185 von 203 CL-Spielen inkl. Finale', note: 'Abo. NOW ist die günstigere Streaming-Variante von Sky.', web: 'https://www.nowtv.it'},
-  prime: {name: 'Prime Video', what: '🇮🇹 Das CL-Topspiel am Mittwoch', note: 'Im Amazon-Prime-Abo (Italien).', web: 'https://www.primevideo.com'},
-  skyat: {name: 'Sky Austria', what: '🇦🇹 Fast alle CL-Spiele live (Saison 2026/27)', note: 'Abo.', web: 'https://www.sky.at'},
-  canal: {name: 'Canal+ Austria', what: '🇦🇹 CL-Topspiel am Mittwoch + Finale', note: 'Abo.', web: 'https://www.canalplus.at'},
-  arena: {name: 'Arena Sport', what: '🇭🇷 Alle CL-Spiele, HNL, Premier League', note: 'Abo über MAXtv, EON & Co.', web: 'https://www.tvarenasport.com'}
+  tv8: {name: 'TV8', what: '🇮🇹 Jeden Mittwoch ein Champions-League-Spiel gratis', note: 'Live auf tv8.it – außerhalb Italiens VPN Italien.', web: 'https://www.tv8.it'},
+  mediaset: {name: 'Mediaset Infinity', what: '🇮🇹 Coppa Italia komplett gratis (Canale 5, Italia 1, 20)', note: 'Gratis. Außerhalb Italiens VPN Italien.', web: 'https://mediasetinfinity.mediaset.it'},
+  puls4: {name: 'Puls 4 / Joyn', what: '🇦🇹 Europa/Conference League live + Champions-League-Highlights', note: 'Gratis in Österreich.', web: 'https://www.joyn.at'},
+  orf: {name: 'ORF ON', what: '🇦🇹 Champions-League-Highlights „Mehr Fußball“, Österreich-Länderspiele', note: 'Gratis in Österreich.', web: 'https://on.orf.at'}
 };
-const footList = () => data.hr.filter(g => !g.svc && (norm(g.name) === 'hrt2' || norm(g.name) === 'hrt1')).sort((a, b) => norm(b.name).localeCompare(norm(a.name))).concat(data.it.filter(g => norm(g.name).indexOf('sportitalia') === 0));
+const FOOT = ['hrt2', 'hrt1', 'canale5', 'italia1', '20'];
+const footList = () => FOOT.map(k => [...data.hr, ...data.it].find(g => !g.svc && norm(g.name) === k)).filter(Boolean).concat(data.it.filter(g => norm(g.name).indexOf('sportitalia') === 0));
 
 function parse(text, country){
   const lines = text.split(/\r?\n/), groups = new Map();
