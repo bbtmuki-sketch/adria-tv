@@ -120,13 +120,14 @@ video{width:100%;height:100%;display:block;background:#000}
     <div class="tabs" id="tabs">
       <button class="tab" data-c="hr" aria-pressed="true"><i style="background:var(--hr)"></i>Hrvatska</button>
       <button class="tab" data-c="it" aria-pressed="false"><i style="background:var(--it)"></i>Italia</button>
+      <button class="tab" data-c="foot" aria-pressed="false"><i style="background:#f3efe8"></i>Fußball</button>
       <button class="tab" data-c="fav" aria-pressed="false"><i style="background:var(--red)"></i>Favoriten</button>
     </div>
     <input class="search" id="q" type="search" placeholder="Sender suchen …" autocomplete="off">
     <label class="vpn"><input type="checkbox" id="vpn"> VPN aktiv (geo-gesperrte Quellen bevorzugen)</label>
   </div>
   <ul class="list" id="list"><li class="empty">Senderlisten werden geladen …</li></ul>
-  <p class="foot">Senderlisten: <a href="https://github.com/iptv-org/iptv">iptv-org</a> (öffentlich frei zugängliche Streams). Einzelne Streams fallen immer wieder aus – die App springt dann automatisch zur nächsten Quelle. Version 5</p>
+  <p class="foot">Senderlisten: <a href="https://github.com/iptv-org/iptv">iptv-org</a> (öffentlich frei zugängliche Streams). Einzelne Streams fallen immer wieder aus – die App springt dann automatisch zur nächsten Quelle. Version 6</p>
 </div>
 
 <script>window.onerror=function(m,s,l){var e=document.getElementById("list");if(e)e.innerHTML='<li class="empty">Fehler: '+String(m).replace(/</g,"&lt;")+" (Zeile "+l+")</li>"};</script>
@@ -166,7 +167,17 @@ function addOfficial(list){
   }
   return list.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'de', {numeric: true}));
 }
-const svcLinks = s => '<a href="' + s.app + '" target="_blank" rel="noopener">App</a><a href="' + s.web + '" target="_blank" rel="noopener">Website</a>';
+const svcLinks = s => (s.app ? '<a href="' + s.app + '" target="_blank" rel="noopener">App</a>' : '') + '<a href="' + s.web + '" target="_blank" rel="noopener">' + (s.app ? 'Website' : 'Öffnen') + '</a>';
+const FSVC = {
+  hrt: {name: 'HRT / HRTi', what: '🇭🇷 Champions League gratis – ein Spiel pro Runde auf HRT 2', note: 'In Kroatien ohne VPN, sonst VPN Kroatien.', app: 'https://apps.apple.com/app/id1412033720', web: 'https://hrti.hrt.hr'},
+  tv8: {name: 'TV8', what: '🇮🇹 Jeden Mittwoch ein CL-Spiel gratis (ausländische Teams)', note: 'Live auf tv8.it – außerhalb Italiens VPN Italien.', web: 'https://www.tv8.it'},
+  now: {name: 'Sky / NOW', what: '🇮🇹 185 von 203 CL-Spielen inkl. Finale', note: 'Abo. NOW ist die günstigere Streaming-Variante von Sky.', web: 'https://www.nowtv.it'},
+  prime: {name: 'Prime Video', what: '🇮🇹 Das CL-Topspiel am Mittwoch', note: 'Im Amazon-Prime-Abo (Italien).', web: 'https://www.primevideo.com'},
+  skyat: {name: 'Sky Austria', what: '🇦🇹 Fast alle CL-Spiele live (Saison 2026/27)', note: 'Abo.', web: 'https://www.sky.at'},
+  canal: {name: 'Canal+ Austria', what: '🇦🇹 CL-Topspiel am Mittwoch + Finale', note: 'Abo.', web: 'https://www.canalplus.at'},
+  arena: {name: 'Arena Sport', what: '🇭🇷 Alle CL-Spiele, HNL, Premier League', note: 'Abo über MAXtv, EON & Co.', web: 'https://www.tvarenasport.com'}
+};
+const footList = () => data.hr.filter(g => !g.svc && (norm(g.name) === 'hrt2' || norm(g.name) === 'hrt1')).sort((a, b) => norm(b.name).localeCompare(norm(a.name))).concat(data.it.filter(g => norm(g.name).indexOf('sportitalia') === 0));
 
 function parse(text, country){
   const lines = text.split(/\r?\n/), groups = new Map();
@@ -227,14 +238,15 @@ function load(c){
 
 function list(){
   const q = $('q').value.trim().toLowerCase();
-  let all = tab === 'fav' ? [...data.hr, ...data.it].filter(g => favs.has(g.key)) : data[tab];
+  let all = tab === 'fav' ? [...data.hr, ...data.it].filter(g => favs.has(g.key)) : tab === 'foot' ? footList() : data[tab];
   shown = all.filter(g => !q || g.name.toLowerCase().includes(q) || g.group.toLowerCase().includes(q));
   const ul = $('list');
   if (!shown.length){
     ul.innerHTML = '<li class="empty">' + (tab === 'fav' && !q ? 'Noch keine Favoriten – Stern beim laufenden Sender antippen.' : (data.hr.length + data.it.length ? 'Kein Sender gefunden.' : 'Senderlisten werden geladen …')) + '</li>';
     return;
   }
-  const strip = tab === 'hr' && !q ? '<li class="svcrow">' + Object.values(SVC).map(s => '<div class="svc"><b>' + s.name + '</b><p>' + s.what + '<br>' + s.note + '</p><div>' + svcLinks(s) + '</div></div>').join('') + '</li>' : '';
+  const svcs = q ? [] : tab === 'hr' ? Object.values(SVC) : tab === 'foot' ? Object.values(FSVC) : [];
+  const strip = svcs.length ? '<li class="svcrow">' + svcs.map(s => '<div class="svc"><b>' + s.name + '</b><p>' + s.what + '<br>' + s.note + '</p><div>' + svcLinks(s) + '</div></div>').join('') + '</li>' : '';
   ul.innerHTML = strip + shown.map((g, i) => {
     const allGeo = g.sources.every(s => s.geo);
     const ini = esc(g.name.replace(/[^A-Za-z0-9 ]/g, '').split(' ').map(w => w[0]).join('').slice(0, 3).toUpperCase());
@@ -242,7 +254,7 @@ function list(){
       '<span class="n">' + (i + 1) + '</span>' +
       '<span class="logo">' + ini + (g.logo ? '<img loading="lazy" alt="" src="' + esc(g.logo) + '" onerror="this.remove()">' : '') + '</span>' +
       '<span class="nm">' + (favs.has(g.key) ? '<span class="star">★ </span>' : '') + esc(g.name) +
-        '<span class="sub">' + (tab === 'fav' ? (g.country === 'hr' ? 'Hrvatska' : 'Italia') + ' · ' : '') + esc(g.group || 'TV') + '</span></span>' +
+        '<span class="sub">' + (tab === 'fav' || tab === 'foot' ? (g.country === 'hr' ? 'Hrvatska' : 'Italia') + ' · ' : '') + esc(g.group || 'TV') + '</span></span>' +
       (g.svc ? '<span class="badge app">App</span>' : allGeo ? '<span class="badge geo">nur VPN</span>' : g.sources.length > 1 ? '<span class="badge">' + g.sources.length + ' Quellen</span>' : '<span></span>') +
       '</button></li>';
   }).join('');
